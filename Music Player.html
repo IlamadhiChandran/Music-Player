@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Music Player</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            padding: 20px;
+        }
+        
+        .player {
+            width: 100%;
+            max-width: 350px;
+            background: rgba(30, 30, 46, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            padding: 15px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .header h1 {
+            font-size: 18px;
+            margin-bottom: 3px;
+            background: linear-gradient(90deg, #ff7b72, #58a6ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .header p {
+            color: #8b949e;
+            font-size: 11px;
+        }
+        
+        .album-container {
+            width: 200px;
+            height: 200px;
+            margin: 20px auto;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+        
+        .album {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        /* Show selected album art */
+        #song1:checked ~ .player #album1,
+        #song2:checked ~ .player #album2,
+        #song3:checked ~ .player #album3,
+        #song4:checked ~ .player #album4 { opacity: 1; }
+        
+        .song-info {
+            text-align: center;
+            padding: 0 15px;
+        }
+        
+        /* Hide/show song info */
+        .title, .artist { display: none; }
+        #song1:checked ~ .player #title1,
+        #song1:checked ~ .player #artist1,
+        #song2:checked ~ .player #title2,
+        #song2:checked ~ .player #artist2,
+        #song3:checked ~ .player #title3,
+        #song3:checked ~ .player #artist3,
+        #song4:checked ~ .player #title4,
+        #song4:checked ~ .player #artist4 { display: block; }
+        
+        .title {
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 3px;
+        }
+        
+        .artist {
+            font-size: 14px;
+            color: #8b949e;
+            margin-bottom: 15px;
+        }
+        
+        .progress {
+            padding: 0 15px;
+            margin: 15px 0;
+        }
+        
+        .bar {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            cursor: pointer;
+            overflow: hidden;
+            margin-bottom: 3px;
+        }
+        
+        .fill {
+            height: 100%;
+            width: 30%;
+            background: linear-gradient(90deg, #ff7b72, #58a6ff);
+            border-radius: 5px;
+            transition: width 0.3s ease;
+        }
+        
+        .bar:hover .fill { background: linear-gradient(90deg, #ff9c95, #7bb5ff); }
+        
+        .time {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #8b949e;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 15px;
+        }
+        
+        .btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .play {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #ff7b72, #58a6ff);
+            font-size: 17px;
+        }
+        
+        .play:hover { box-shadow: 0 0 10px rgba(255, 123, 114, 0.5); }
+        
+        /* Play/pause toggle */
+        #toggle:checked ~ .player .play .fa-play { display: none; }
+        #toggle:checked ~ .player .play .fa-pause { display: block; }
+        .fa-pause { display: none; }
+        
+        .playlist-container {
+            padding: 0 15px 15px;
+        }
+        
+        .playlist-container h3 {
+            font-size: 13px;
+            color: #8b949e;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .playlist {
+            max-height: 150px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        /* Scrollbar */
+        .playlist::-webkit-scrollbar { width: 4px; }
+        .playlist::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
+        .playlist::-webkit-scrollbar-thumb { background: rgba(255, 123, 114, 0.5); }
+        
+        .song {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 5px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .song:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(3px);
+        }
+        
+        /* Active song */
+        #song1:checked ~ .player label[for="song1"] .song,
+        #song2:checked ~ .player label[for="song2"] .song,
+        #song3:checked ~ .player label[for="song3"] .song,
+        #song4:checked ~ .player label[for="song4"] .song {
+            background: rgba(255, 123, 114, 0.2);
+            border-left: 2px solid #ff7b72;
+        }
+        
+        .song img {
+            width: 35px;
+            height: 35px;
+            border-radius: 4px;
+            margin-right: 10px;
+            object-fit: cover;
+        }
+        
+        .song-info-small {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .song-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .song-artist {
+            font-size: 10px;
+            color: #8b949e;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .duration {
+            font-size: 10px;
+            color: #8b949e;
+        }
+        
+        .footer {
+            padding: 10px 15px;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #8b949e;
+            font-size: 10px;
+        }
+        
+        /* Hide inputs */
+        #song1, #song2, #song3, #song4, #toggle { display: none; }
+        
+        @media (max-width: 400px) {
+            .player { max-width: 320px; }
+            .album-container { width: 180px; height: 180px; }
+            .playlist { max-height: 130px; }
+        }
+    </style>
+</head>
+<body>
+    <input type="radio" name="song" id="song1" checked>
+    <input type="radio" name="song" id="song2">
+    <input type="radio" name="song" id="song3">
+    <input type="radio" name="song" id="song4">
+    <input type="checkbox" id="toggle">
+    
+    <div class="player">
+        <div class="header">
+            <h1>Music Player</h1>
+        </div>
+        
+        <div class="album-container">
+            <img id="album1" class="album" src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80">
+            <img id="album2" class="album" src="https://images.unsplash.com/photo-1511379938547-c1f69419868d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80">
+            <img id="album3" class="album" src="https://images.unsplash.com/photo-1518609878373-06d740f60d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80">
+            <img id="album4" class="album" src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80">
+        </div>
+        
+        <div class="song-info">
+            <div id="title1" class="title">Midnight City</div>
+            <div id="artist1" class="artist">M83</div>
+            
+            <div id="title2" class="title">Blinding Lights</div>
+            <div id="artist2" class="artist">The Weeknd</div>
+            
+            <div id="title3" class="title">Levitating</div>
+            <div id="artist3" class="artist">Dua Lipa</div>
+            
+            <div id="title4" class="title">Save Your Tears</div>
+            <div id="artist4" class="artist">The Weeknd & Ariana Grande</div>
+        </div>
+        
+        <div class="progress">
+            <div class="bar"><div class="fill"></div></div>
+            <div class="time">
+                <span class="current">1:45</span>
+                <span class="total">4:32</span>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn"><i class="fas fa-step-backward"></i></button>
+            <label for="toggle"><button class="btn play"><i class="fas fa-play"></i><i class="fas fa-pause"></i></button></label>
+            <button class="btn"><i class="fas fa-step-forward"></i></button>
+        </div>
+        
+        <div class="playlist-container">
+            <h3>Playlist (Scrollable)</h3>
+            <div class="playlist">
+                <label for="song1">
+                    <div class="song">
+                        <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80">
+                        <div class="song-info-small">
+                            <div class="song-title">Midnight City</div>
+                            <div class="song-artist">M83</div>
+                        </div>
+                        <div class="duration">4:32</div>
+                    </div>
+                </label>
+                
+                <label for="song2">
+                    <div class="song">
+                        <img src="https://images.unsplash.com/photo-1511379938547-c1f69419868d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80">
+                        <div class="song-info-small">
+                            <div class="song-title">Blinding Lights</div>
+                            <div class="song-artist">The Weeknd</div>
+                        </div>
+                        <div class="duration">3:22</div>
+                    </div>
+                </label>
+                
+                <label for="song3">
+                    <div class="song">
+                        <img src="https://images.unsplash.com/photo-1518609878373-06d740f60d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80">
+                        <div class="song-info-small">
+                            <div class="song-title">Levitating</div>
+                            <div class="song-artist">Dua Lipa</div>
+                        </div>
+                        <div class="duration">3:24</div>
+                    </div>
+                </label>
+                
+                <label for="song4">
+                    <div class="song">
+                        <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80">
+                        <div class="song-info-small">
+                            <div class="song-title">Save Your Tears</div>
+                            <div class="song-artist">The Weeknd & Ariana Grande</div>
+                        </div>
+                        <div class="duration">3:35</div>
+                    </div>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const bar = document.querySelector('.bar');
+            const fill = document.querySelector('.fill');
+            const current = document.querySelector('.current');
+            const total = document.querySelector('.total');
+            
+            bar.addEventListener('mousemove', function(e) {
+                const rect = this.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const percent = (x / rect.width) * 100;
+                
+                fill.style.width = `${percent}%`;
+                
+                let totalSec = 272;
+                if(document.getElementById('song2').checked) totalSec = 202;
+                else if(document.getElementById('song3').checked) totalSec = 204;
+                else if(document.getElementById('song4').checked) totalSec = 215;
+                
+                const currentSec = Math.floor((percent / 100) * totalSec);
+                const min = Math.floor(currentSec / 60);
+                const sec = currentSec % 60;
+                
+                current.textContent = `${min}:${sec.toString().padStart(2, '0')}`;
+            });
+            
+            bar.addEventListener('mouseleave', function() {
+                if(!document.getElementById('toggle').checked) {
+                    fill.style.width = '30%';
+                    if(document.getElementById('song1').checked) current.textContent = '1:45';
+                    else if(document.getElementById('song2').checked) current.textContent = '1:10';
+                    else if(document.getElementById('song3').checked) current.textContent = '1:12';
+                    else if(document.getElementById('song4').checked) current.textContent = '1:15';
+                }
+            });
+            
+            const songs = document.querySelectorAll('input[name="song"]');
+            songs.forEach(song => {
+                song.addEventListener('change', function() {
+                    if(this.id === 'song1') total.textContent = '4:32';
+                    else if(this.id === 'song2') total.textContent = '3:22';
+                    else if(this.id === 'song3') total.textContent = '3:24';
+                    else if(this.id === 'song4') total.textContent = '3:35';
+                    
+                    fill.style.width = '30%';
+                    if(this.id === 'song1') current.textContent = '1:45';
+                    else if(this.id === 'song2') current.textContent = '1:10';
+                    else if(this.id === 'song3') current.textContent = '1:12';
+                    else if(this.id === 'song4') current.textContent = '1:15';
+                });
+            });
+        });
+    </script>
+</body>
+</html>
